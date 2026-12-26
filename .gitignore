@@ -1,0 +1,11 @@
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.env
+*.zip
+*.csv
+!do-an-ddos/demo/demo_*.csv
+*.parquet
+predictions_*
+outputs_parquet/
+data/

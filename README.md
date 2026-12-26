@@ -1,10 +1,15 @@
 # Học sâu ứng dụng
 
+<img src="assets/hero.svg" alt="Sổ tay 11 loài DDoS: phát hiện và phân loại tấn công DDoS bằng học sâu" width="100%">
+
 Các bài lab và đồ án môn Học sâu ứng dụng, viết bằng PyTorch và PyTorch Lightning.
 
 ## Đồ án: phát hiện và phân loại tấn công DDoS
 
-Mạng MLP 17.868 tham số trên CIC-DDoS2019. Trên tập test: F1 phát hiện tấn công **0,9993**, accuracy 12 lớp **0,9724**, macro-F1 **0,7654**.
+Mạng MLP 17.868 tham số trên CIC-DDoS2019. 
+
+<img src="assets/so-lieu.svg" alt="F1 nhị phân 0,9993. Accuracy 12 lớp 0,9724. Macro-F1 12 lớp 0,7654." width="100%">
+
 Điểm yếu: năm lớp tấn công phản xạ (DNS, NetBIOS, Portmap, LDAP, SNMP) còn kém, và MLP không hơn Random Forest rõ rệt.
 
 → [Chi tiết đồ án](do-an-ddos/README.md)

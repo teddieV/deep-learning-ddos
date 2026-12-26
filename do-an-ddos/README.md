@@ -1,25 +1,14 @@
-<div align="center">
+# Phát hiện và phân loại tấn công DDoS bằng học sâu
 
-# 🛡️ Phát hiện và phân loại tấn công DDoS bằng học sâu
+<img src="../assets/hero.svg" alt="Sổ tay 11 loài DDoS: phát hiện và phân loại tấn công DDoS bằng học sâu" width="100%">
 
-Đồ án môn Học sâu ứng dụng (bài làm nhóm)
+Đồ án môn Học sâu ứng dụng (bài làm nhóm). Mạng MLP 17.868 tham số trên bộ dữ liệu CIC-DDoS2019, viết bằng PyTorch Lightning.
 
-**Mạng MLP nhỏ (17.868 tham số) trên bộ dữ liệu CIC-DDoS2019, viết bằng PyTorch Lightning**
+<img src="../assets/so-lieu.svg" alt="F1 nhị phân 0,9993. Accuracy 12 lớp 0,9724. Macro-F1 12 lớp 0,7654." width="100%">
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-Lightning-792EE5?logo=pytorch&logoColor=white)
-![Colab](https://img.shields.io/badge/Google-Colab-F9AB00?logo=googlecolab&logoColor=white)
-![Dataset](https://img.shields.io/badge/Dataset-CIC--DDoS2019-0A66C2)
+[Mô hình](#mô-hình) · [Kết quả](#kết-quả) · [Biểu đồ](#biểu-đồ) · [Chạy lại](#chạy-lại) · [Hạn chế](#hạn-chế)
 
-| F1 phát hiện tấn công | Accuracy 12 lớp | Macro-F1 12 lớp |
-|:---:|:---:|:---:|
-| **0,9993** | **0,9724** | **0,7654** |
-
-</div>
-
----
-
-## 📌 Dự án làm gì?
+## Dự án làm gì?
 
 Một hệ thống nhận vào các luồng mạng (network flow) và trả lời hai câu hỏi liên tiếp:
 
@@ -28,20 +17,13 @@ Một hệ thống nhận vào các luồng mạng (network flow) và trả lờ
 
 Đồ án làm trên bộ dữ liệu **CIC-DDoS2019** (Canadian Institute for Cybersecurity), gồm 399.953 luồng sau khi làm sạch, 65 đặc trưng thống kê cho mỗi luồng và 12 lớp: `BENIGN` cùng 11 kiểu tấn công `NTP, TFTP, Syn, UDP, MSSQL, UDPLag, SNMP, LDAP, Portmap, NetBIOS, DNS`.
 
-## 🧭 Luồng xử lý
+## Luồng xử lý
 
-```mermaid
-flowchart LR
-    A[Luồng mạng<br/>65 đặc trưng] --> B[Tiền xử lý<br/>chuẩn hóa theo tập train]
-    B --> C{Mô hình nhị phân<br/>xác suất tấn công ≥ 0,5?}
-    C -- Không --> D[BENIGN]
-    C -- Có --> E[Mô hình 12 lớp]
-    E --> F[Loại tấn công<br/>NTP, Syn, DNS, ...]
-```
+<img src="../assets/hai-buoc.svg" alt="Cửa 1 hỏi luồng có phải tấn công không, BENIGN được cho qua. Cửa 2 hỏi tấn công thuộc loại nào trong 11 loại." width="100%">
 
 Chia hai bước giúp mô hình phát hiện tập trung vào việc quan trọng nhất (có tấn công hay không), còn mô hình phân loại chỉ phải xử lý các luồng đã bị nghi ngờ.
 
-## 🧠 Mô hình
+## Mô hình
 
 Mạng nơ-ron nhiều lớp (MLP) rất nhỏ:
 
@@ -62,7 +44,7 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 
 **Chia dữ liệu:** 70% train, 15% validation, 15% test, chia ngẫu nhiên có phân tầng. Thông số chuẩn hóa chỉ tính từ tập train, nên tập test không bị rò rỉ thông tin.
 
-## 📊 Kết quả
+## Kết quả
 
 ### Phát hiện tấn công (nhị phân)
 
@@ -82,6 +64,10 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 
 ### F1 theo từng lớp
 
+<img src="../assets/f1-tung-lop.svg" alt="F1 của 12 lớp, từ BENIGN 0,997 đến DNS 0,401" width="100%">
+
+<details><summary>Xem dạng bảng</summary>
+
 | Lớp | F1 | | Lớp | F1 |
 |---|:---:|---|---|:---:|
 | BENIGN | 0,997 | | SNMP | 0,633 |
@@ -92,6 +78,8 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 | MSSQL | 0,876 | | | |
 | UDPLag | 0,831 | | | |
 
+</details>
+
 ### Đọc kết quả thế nào?
 
 - **Accuracy 97,24% nhìn rất đẹp, nhưng macro-F1 chỉ 0,7654.** Dữ liệu rất lệch: vài lớp lớn chiếm gần hết số mẫu. Accuracy bị các lớp này kéo lên, còn macro-F1 tính trung bình đều cho cả 12 lớp nên lộ ra các lớp yếu.
@@ -101,7 +89,7 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 - **So với Random Forest, MLP không hơn rõ rệt.** Random Forest nhỉnh hơn ở accuracy (0,9742 so với 0,9724) và F1 nhị phân (0,9996 so với 0,9993). MLP chỉ nhỉnh hơn ở macro-F1 (0,7654 so với 0,7589). Trên dữ liệu dạng bảng, mô hình cây vẫn là đối thủ rất mạnh, và dự án không kết luận MLP tốt hơn.
 - **Regularization gần như không có tác dụng đo được.** Thí nghiệm bỏ từng thành phần (ablation) cho macro-F1 trên tập validation chỉ dao động từ 0,742 đến 0,746, nên với bài toán này các kỹ thuật chống overfit không tạo khác biệt rõ.
 
-## 📈 Biểu đồ
+## Biểu đồ
 
 ### Ma trận nhầm lẫn 12 lớp
 ![Ma trận nhầm lẫn](outputs/figures/confusion_multiclass.png)
@@ -115,7 +103,7 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 ### Ablation
 ![Ablation](outputs/figures/ablation.png)
 
-## 🗂️ Cấu trúc thư mục
+## Cấu trúc thư mục
 
 ```
 .
@@ -136,7 +124,7 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 └── README.md
 ```
 
-## 🚀 Chạy lại
+## Chạy lại
 
 ### 1. Chỉ dự đoán bằng mô hình đã lưu (nhanh, không cần huấn luyện)
 
@@ -147,7 +135,7 @@ mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
 5. Ô Gradio mở giao diện web. Kéo một file `demo_input_*.csv` vào rồi bấm **Submit** để xem dự đoán từng luồng.
 
 > File demo cân bằng 12 lớp × 40 luồng, nên accuracy trên bốn file demo (0,77 đến 0,83) **không so sánh trực tiếp** được với 0,9724 trên tập test. Macro-F1 trên các file này là 0,76 đến 0,82.
-> Xác suất mô hình in ra thường chạm trần khoảng 0,95 do label smoothing, nên nên so sánh tương đối giữa các lớp, không đọc như xác suất đã hiệu chỉnh.
+> Xác suất mô hình in ra thường chạm trần khoảng 0,95 do label smoothing, nên chỉ nên so sánh tương đối giữa các lớp, không đọc như xác suất đã hiệu chỉnh.
 
 ### 2. Huấn luyện lại từ đầu
 
@@ -160,20 +148,20 @@ Dữ liệu gốc **không** nằm trong repo vì dung lượng lớn. Số li�
 
 > Notebook tạo file demo cần `outputs/cache_sampled.parquet`, được sinh ra khi chạy notebook huấn luyện.
 
-## ⚠️ Hạn chế
+## Hạn chế
 
 - Chia dữ liệu **ngẫu nhiên** và chạy với **một hạt giống**, nên số liệu có thể hơi lạc quan so với đánh giá theo từng ngày thu thập.
 - Năm lớp phản xạ UDP vẫn yếu. Dữ liệu không có số hiệu cổng nên mô hình khó phân biệt.
 - Chưa làm: bản đồ tương quan đặc trưng, so sánh Adam với SGD, thử mạng 1D-CNN.
 
-## 🔭 Hướng cải thiện
+## Hướng cải thiện
 
 - Thêm mẫu hoặc lấy mẫu lại cho các lớp yếu, thử focal loss.
 - Đặt ngưỡng quyết định riêng cho từng lớp.
 - Thống kê các mẫu có nhãn mâu thuẫn trong dữ liệu.
 - Đánh giá theo ngày thu thập để kiểm tra khả năng tổng quát hóa.
 
-## 📚 Tài liệu tham khảo
+## Tài liệu tham khảo
 
 - Sharafaldin, Lashkari, Hakak, Ghorbani. *Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy*. IEEE ICCST, 2019. Bộ dữ liệu CIC-DDoS2019.
 - [PyTorch Lightning](https://lightning.ai/docs/pytorch/stable/)

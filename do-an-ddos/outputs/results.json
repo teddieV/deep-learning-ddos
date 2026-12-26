@@ -1,0 +1,288 @@
+{
+  "config": {
+    "DATA_DIR": "data",
+    "OUT_DIR": "outputs",
+    "SEED": 42,
+    "CHUNK_SIZE": 500000,
+    "CHUNK_FRAC": 0.05,
+    "MIN_KEEP_PER_CHUNK": 2000,
+    "PER_CLASS_CAP": 100000,
+    "LABEL_COL": "",
+    "FULL_READ_MB": 600,
+    "MIN_CLASS_SAMPLES": 300,
+    "EXTRA_DROP_COLS": [],
+    "BATCH_SIZE": 2048,
+    "TUNE_TRIALS": 20,
+    "TUNE_EPOCHS": 12,
+    "TUNE_TRAIN_FRAC": 0.3,
+    "FINAL_EPOCHS": 20,
+    "PATIENCE": 10,
+    "ABL_EPOCHS": 10,
+    "RF_SAMPLES": 200000
+  },
+  "quick": false,
+  "synthetic_demo": false,
+  "data_source": "csv",
+  "class_counts": {
+    "NTP": 100000,
+    "TFTP": 98738,
+    "BENIGN": 94568,
+    "Syn": 47779,
+    "UDP": 27505,
+    "MSSQL": 11894,
+    "UDPLag": 8915,
+    "DNS": 3667,
+    "SNMP": 2700,
+    "LDAP": 2687,
+    "NetBIOS": 815,
+    "Portmap": 685
+  },
+  "n_features": 77,
+  "classes": [
+    "BENIGN",
+    "DNS",
+    "LDAP",
+    "MSSQL",
+    "NTP",
+    "NetBIOS",
+    "Portmap",
+    "SNMP",
+    "Syn",
+    "TFTP",
+    "UDP",
+    "UDPLag"
+  ],
+  "split_sizes": {
+    "train": 279967,
+    "val": 59993,
+    "test": 59993
+  },
+  "baselines": {
+    "LogisticRegression": {
+      "macro_f1": 0.6516642573336022,
+      "accuracy": 0.9428099944993582,
+      "fit_seconds": 75.90085887908936,
+      "binary_f1": 0.9937294195637763
+    },
+    "RandomForest": {
+      "macro_f1": 0.7589089089328772,
+      "accuracy": 0.9741803210374543,
+      "fit_seconds": 45.97120022773743,
+      "binary_f1": 0.9995633283116089
+    }
+  },
+  "tuning": {
+    "n_trials": 20,
+    "n_pruned": 6,
+    "best_val_f1": 0.7388595938682556,
+    "best_params": {
+      "hidden": [
+        128,
+        64
+      ],
+      "dropout": 0.002376013482198838,
+      "lr": 0.004209631588934245,
+      "weight_decay": 1.442978455423014e-06,
+      "label_smoothing": 0.05228304291687404,
+      "batch_size": 512
+    },
+    "minutes": 5.27270409266154
+  },
+  "multiclass": {
+    "test_macro_f1": 0.7653667226670445,
+    "test_accuracy": 0.9724467854583034,
+    "weighted_f1": 0.9723317554337005,
+    "per_class_f1": {
+      "BENIGN": 0.9972871084804285,
+      "DNS": 0.40092699884125144,
+      "LDAP": 0.5385450597176982,
+      "MSSQL": 0.8761706555671176,
+      "NTP": 0.9964926345325182,
+      "NetBIOS": 0.45454545454545453,
+      "Portmap": 0.5238095238095238,
+      "SNMP": 0.6329670329670329,
+      "Syn": 0.9931218416619877,
+      "TFTP": 0.9959338574139334,
+      "UDP": 0.9434824434824435,
+      "UDPLag": 0.8311180609851446
+    },
+    "per_class_recall": {
+      "BENIGN": 0.9977440958759253,
+      "DNS": 0.3145454545454546,
+      "LDAP": 0.6153846153846154,
+      "MSSQL": 0.9439461883408071,
+      "NTP": 0.9944,
+      "NetBIOS": 0.45081967213114754,
+      "Portmap": 0.6470588235294118,
+      "SNMP": 0.7111111111111111,
+      "Syn": 0.987163387749407,
+      "TFTP": 0.9922355006414152,
+      "UDP": 0.9507998061076103,
+      "UDPLag": 0.7944693572496263
+    },
+    "epochs_run": 20,
+    "train_seconds": 115.95825457572937,
+    "overfit_gap_per_epoch": [
+      -0.03942960500717163,
+      -0.002411961555480957,
+      -0.0022050142288208008,
+      -0.0001736283302307129,
+      -0.0012923479080200195,
+      -0.001352071762084961,
+      -0.0026192069053649902,
+      -0.0007120370864868164,
+      -0.0023151040077209473,
+      -0.0021967291831970215,
+      -0.0005646347999572754,
+      -0.0013829469680786133,
+      -0.0012370944023132324,
+      -0.0018368959426879883,
+      -0.0012454986572265625,
+      -0.0020964741706848145,
+      -0.0011789202690124512,
+      -0.0015202164649963379,
+      -0.0011640191078186035,
+      -0.0009506940841674805
+    ],
+    "n_params": 17868,
+    "best_ckpt": "best-epoch=19-val_f1=0.7616-v1.ckpt"
+  },
+  "binary": {
+    "binary_model": {
+      "f1_attack": 0.9993011116692511,
+      "accuracy": 0.9989332088743686,
+      "roc_auc": 0.9998820728002834,
+      "pr_auc": 0.9998515768114037,
+      "fpr": 0.0007754670426506873,
+      "fnr": 0.0011570031435557107
+    },
+    "multiclass_collapsed": {
+      "f1_attack": 0.9991594161763261,
+      "accuracy": 0.9987165169269748
+    },
+    "confusion": {
+      "tn": 14174,
+      "fp": 11,
+      "fn": 53,
+      "tp": 45755
+    }
+  },
+  "ablation": [
+    {
+      "Cấu hình": "A. Không regularization",
+      "val macro-F1": 0.7419,
+      "gap train-val (%)": -0.0999,
+      "giây": 48.0044
+    },
+    {
+      "Cấu hình": "B. + BatchNorm",
+      "val macro-F1": 0.7446,
+      "gap train-val (%)": -0.0641,
+      "giây": 53.1078
+    },
+    {
+      "Cấu hình": "C. + Dropout",
+      "val macro-F1": 0.7457,
+      "gap train-val (%)": -0.0844,
+      "giây": 54.1932
+    },
+    {
+      "Cấu hình": "D. + Weight decay + Label smoothing",
+      "val macro-F1": 0.7417,
+      "gap train-val (%)": -0.1069,
+      "giây": 56.2099
+    },
+    {
+      "Cấu hình": "E. + Trọng số lớp + OneCycleLR (tối ưu)",
+      "val macro-F1": 0.7456,
+      "gap train-val (%)": -0.125,
+      "giây": 56.6306
+    }
+  ],
+  "throughput_train": [
+    {
+      "setup": "CPU (FP32)",
+      "mẫu/giây": 148396.38,
+      "so với CPU (x)": 1.0
+    },
+    {
+      "setup": "GPU (FP32)",
+      "mẫu/giây": 244706.86,
+      "so với CPU (x)": 1.65
+    },
+    {
+      "setup": "GPU (16-mixed)",
+      "mẫu/giây": 265822.78,
+      "so với CPU (x)": 1.79
+    }
+  ],
+  "top_confusions": [
+    {
+      "Nhãn thật": "UDPLag",
+      "Bị đoán thành": "UDP",
+      "Số luồng": 247,
+      "Tỉ lệ trong lớp thật": 0.1846
+    },
+    {
+      "Nhãn thật": "DNS",
+      "Bị đoán thành": "LDAP",
+      "Số luồng": 162,
+      "Tỉ lệ trong lớp thật": 0.2945
+    },
+    {
+      "Nhãn thật": "DNS",
+      "Bị đoán thành": "MSSQL",
+      "Số luồng": 116,
+      "Tỉ lệ trong lớp thật": 0.2109
+    },
+    {
+      "Nhãn thật": "UDP",
+      "Bị đoán thành": "MSSQL",
+      "Số luồng": 107,
+      "Tỉ lệ trong lớp thật": 0.0259
+    },
+    {
+      "Nhãn thật": "LDAP",
+      "Bị đoán thành": "SNMP",
+      "Số luồng": 88,
+      "Tỉ lệ trong lớp thật": 0.2184
+    },
+    {
+      "Nhãn thật": "SNMP",
+      "Bị đoán thành": "LDAP",
+      "Số luồng": 86,
+      "Tỉ lệ trong lớp thật": 0.2123
+    },
+    {
+      "Nhãn thật": "MSSQL",
+      "Bị đoán thành": "SNMP",
+      "Số luồng": 66,
+      "Tỉ lệ trong lớp thật": 0.037
+    },
+    {
+      "Nhãn thật": "TFTP",
+      "Bị đoán thành": "MSSQL",
+      "Số luồng": 62,
+      "Tỉ lệ trong lớp thật": 0.0042
+    },
+    {
+      "Nhãn thật": "UDP",
+      "Bị đoán thành": "UDPLag",
+      "Số luồng": 61,
+      "Tỉ lệ trong lớp thật": 0.0148
+    },
+    {
+      "Nhãn thật": "DNS",
+      "Bị đoán thành": "SNMP",
+      "Số luồng": 55,
+      "Tỉ lệ trong lớp thật": 0.1
+    }
+  ],
+  "env": {
+    "torch": "2.14.1+cu130",
+    "lightning": "2.6.6",
+    "torchmetrics": "1.9.0",
+    "gpu": "Tesla T4",
+    "precision": "16-mixed"
+  }
+}

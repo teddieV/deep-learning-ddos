@@ -1,168 +1,219 @@
 # Phát hiện và phân loại tấn công DDoS bằng học sâu
 
-<img src="../assets/hero.svg" alt="Sổ tay 11 loài DDoS: phát hiện và phân loại tấn công DDoS bằng học sâu" width="100%">
+<img src="../assets/hero.svg" alt="Phát hiện và phân loại tấn công DDoS bằng mạng nơ-ron và PyTorch Lightning. Mỗi nhân vật đại diện cho một loại tấn công." width="100%">
 
-Đồ án môn Học sâu ứng dụng (bài làm nhóm). Mạng MLP 17.868 tham số trên bộ dữ liệu CIC-DDoS2019, viết bằng PyTorch Lightning.
+Đồ án môn Học sâu ứng dụng, thực hiện theo nhóm. Trong các hình minh họa, mỗi nhân vật đại diện cho một loại tấn công; nhân vật màu xanh ngọc là lưu lượng bình thường.
 
-<img src="../assets/so-lieu.svg" alt="F1 nhị phân 0,9993. Accuracy 12 lớp 0,9724. Macro-F1 12 lớp 0,7654." width="100%">
+[Vấn đề](#vấn-đề) · [Cách hoạt động](#cách-hoạt-động) · [Kết quả](#kết-quả) · [Hạn chế](#hạn-chế) · [Chạy lại](#chạy-lại) · [Thuật ngữ](#thuật-ngữ)
 
-[Mô hình](#mô-hình) · [Kết quả](#kết-quả) · [Biểu đồ](#biểu-đồ) · [Chạy lại](#chạy-lại) · [Hạn chế](#hạn-chế)
+## Tóm tắt
 
-## Dự án làm gì?
+- **Mục tiêu:** nhận biết lưu lượng mạng nào là tấn công DDoS và thuộc loại nào.
+- **Dữ liệu:** 399.953 luồng mạng từ bộ dữ liệu công khai CIC-DDoS2019.
+- **Mô hình:** hai mạng nơ-ron nhỏ viết bằng PyTorch Lightning; mô hình phân loại có 17.868 tham số.
+- **Kết quả:** phát hiện tấn công gần như chính xác (F1 0,9993). Phân loại 12 lớp đạt accuracy 0,9724, nhưng năm loại tấn công ít dữ liệu vẫn hay bị nhầm (macro-F1 0,7654).
 
-Một hệ thống nhận vào các luồng mạng (network flow) và trả lời hai câu hỏi liên tiếp:
+## Vấn đề
 
-1. **Luồng này là bình thường hay là tấn công?** (phát hiện, nhị phân)
-2. **Nếu là tấn công, thì thuộc loại nào trong 11 loại DDoS?** (phân loại đa lớp)
+Một máy chủ chỉ phục vụ được một số lượng yêu cầu nhất định cùng lúc. **Tấn công từ chối dịch vụ phân tán (DDoS)** lợi dụng điều này: kẻ tấn công điều khiển nhiều máy cùng gửi yêu cầu giả, khiến máy chủ quá tải và người dùng thật không truy cập được.
 
-Đồ án làm trên bộ dữ liệu **CIC-DDoS2019** (Canadian Institute for Cybersecurity), gồm 399.953 luồng sau khi làm sạch, 65 đặc trưng thống kê cho mỗi luồng và 12 lớp: `BENIGN` cùng 11 kiểu tấn công `NTP, TFTP, Syn, UDP, MSSQL, UDPLag, SNMP, LDAP, Portmap, NetBIOS, DNS`.
+Để ngăn chặn, người quản trị cần biết hai điều:
 
-## Luồng xử lý
+1. **Có đang bị tấn công không?** Nếu báo nhầm, người dùng thật bị chặn. Nếu bỏ sót, hệ thống ngừng hoạt động.
+2. **Đó là loại tấn công nào?** Mỗi loại lợi dụng một dịch vụ khác nhau nên cần biện pháp xử lý khác nhau.
 
-<img src="../assets/hai-buoc.svg" alt="Cửa 1 hỏi luồng có phải tấn công không, BENIGN được cho qua. Cửa 2 hỏi tấn công thuộc loại nào trong 11 loại." width="100%">
+Lượng lưu lượng quá lớn để con người theo dõi thủ công. Đồ án này dùng học sâu để trả lời cả hai câu hỏi một cách tự động.
 
-Chia hai bước giúp mô hình phát hiện tập trung vào việc quan trọng nhất (có tấn công hay không), còn mô hình phân loại chỉ phải xử lý các luồng đã bị nghi ngờ.
+<details>
+<summary><b>11 loại tấn công trong dữ liệu</b></summary>
 
-## Mô hình
+| Loại | Cách tấn công |
+|---|---|
+| NTP, DNS, LDAP, SNMP, MSSQL, NetBIOS, Portmap, TFTP | **Tấn công phản xạ.** Kẻ tấn công giả địa chỉ của nạn nhân rồi gửi yêu cầu nhỏ đến các máy chủ trung gian. Các máy chủ này gửi câu trả lời, thường lớn hơn nhiều, về phía nạn nhân. Tên loại là tên dịch vụ bị lợi dụng. |
+| Syn | Gửi hàng loạt yêu cầu mở kết nối nhưng không hoàn tất, khiến máy chủ phải giữ chỗ chờ. |
+| UDP | Gửi ồ ạt gói tin UDP để làm nghẽn đường truyền. |
+| UDPLag | Làm chậm hoặc gián đoạn kết nối UDP giữa máy khách và máy chủ. |
 
-Mạng nơ-ron nhiều lớp (MLP) rất nhỏ:
+Ngoài ra có lớp **BENIGN**, là lưu lượng bình thường.
+
+</details>
+
+## Cách hoạt động
+
+<img src="../assets/hai-buoc.svg" alt="Bước 1 hỏi luồng có phải tấn công không; nếu không thì đó là lưu lượng bình thường. Bước 2 xác định tấn công thuộc loại nào trong 11 loại." width="100%">
+
+**Đầu vào.** Hệ thống không đọc nội dung người dùng gửi. Nó xem các **luồng mạng**: mỗi luồng là một cuộc trao đổi giữa hai máy, được tóm tắt bằng 65 con số như thời lượng, số gói tin và kích thước gói.
+
+**Bước 1: phát hiện.** Mô hình thứ nhất tính xác suất luồng là tấn công. Nếu xác suất từ 0,5 trở lên, luồng được chuyển sang bước 2.
+
+**Bước 2: phân loại.** Mô hình thứ hai xác định luồng thuộc loại tấn công nào.
+
+**Huấn luyện và kiểm tra.** Dữ liệu được chia ba phần: 70% để học, 15% để chọn phiên bản tốt nhất, 15% để kiểm tra lần cuối. Mọi kết quả bên dưới đều đo trên phần cuối, gồm 59.993 luồng mô hình chưa từng thấy.
+
+<details>
+<summary><b>Chi tiết kỹ thuật</b></summary>
 
 ```
-65 đầu vào → 128 → 64 → 12 đầu ra        (17.868 tham số)
-mỗi lớp ẩn: Linear → BatchNorm → ReLU → Dropout
+65 đặc trưng → 128 nơ-ron → 64 nơ-ron → 12 lớp        (17.868 tham số)
+Mỗi tầng ẩn: Linear → BatchNorm → ReLU → Dropout
 ```
 
 | Thành phần | Lựa chọn |
 |---|---|
-| Framework | PyTorch Lightning (`LightningDataModule`, `LightningModule`, `Trainer`) |
-| Tối ưu | AdamW kết hợp OneCycleLR |
-| Chống overfit | BatchNorm, Dropout, label smoothing, cắt gradient, dừng sớm (thí nghiệm ablation cho thấy tác dụng nhỏ, xem phần Kết quả) |
-| Tăng tốc | GPU, mixed precision (16-mixed) |
-| Chọn mô hình | `ModelCheckpoint` giữ epoch có macro-F1 tốt nhất trên tập validation |
-| Siêu tham số | Tìm kiếm tự động rồi chọn theo macro-F1 trên validation |
-| Đo lường | TorchMetrics (accuracy, precision, recall, F1) |
+| Tổ chức mã nguồn | `LightningDataModule`, `LightningModule`, `Trainer` |
+| Tối ưu | AdamW, OneCycleLR |
+| Siêu tham số | 20 lần thử tự động, chọn theo macro-F1 trên tập kiểm định |
+| Chọn mô hình | `ModelCheckpoint` giữ epoch có macro-F1 kiểm định cao nhất |
+| Hạn chế quá khớp | BatchNorm, Dropout, weight decay, label smoothing, dừng sớm |
+| Phần cứng | GPU Tesla T4, mixed precision; khoảng 2 phút huấn luyện mô hình 12 lớp |
 
-**Chia dữ liệu:** 70% train, 15% validation, 15% test, chia ngẫu nhiên có phân tầng. Thông số chuẩn hóa chỉ tính từ tập train, nên tập test không bị rò rỉ thông tin.
-
-## Kết quả
-
-### Phát hiện tấn công (nhị phân)
-
-| Chỉ số | Giá trị |
-|---|---|
-| F1 | **0,9993** |
-| Báo động giả (FPR) | 0,078%, tức 11 trên 14.185 luồng bình thường |
-| Bỏ sót tấn công (FNR) | 0,116%, tức 53 trên 45.808 luồng tấn công |
-
-### Phân loại 12 lớp
-
-| Chỉ số | Giá trị |
-|---|---|
-| Accuracy trên tập test | **0,9724** |
-| Macro-F1 trên tập test | **0,7654** |
-| Số luồng dự đoán sai | 1.653 (2,8%), trong đó chỉ 77 lỗi là nhầm giữa BENIGN và ATTACK |
-
-### F1 theo từng lớp
-
-<img src="../assets/f1-tung-lop.svg" alt="F1 của 12 lớp, từ BENIGN 0,997 đến DNS 0,401" width="100%">
-
-<details><summary>Xem dạng bảng</summary>
-
-| Lớp | F1 | | Lớp | F1 |
-|---|:---:|---|---|:---:|
-| BENIGN | 0,997 | | SNMP | 0,633 |
-| NTP | 0,996 | | LDAP | 0,539 |
-| TFTP | 0,996 | | Portmap | 0,524 |
-| Syn | 0,993 | | NetBIOS | 0,455 |
-| UDP | 0,943 | | DNS | 0,401 |
-| MSSQL | 0,876 | | | |
-| UDPLag | 0,831 | | | |
+Dữ liệu được chia ngẫu nhiên có phân tầng. Thông số chuẩn hóa chỉ tính từ tập huấn luyện để tránh rò rỉ thông tin sang tập kiểm tra.
 
 </details>
 
-### Đọc kết quả thế nào?
+## Kết quả
 
-- **Accuracy 97,24% nhìn rất đẹp, nhưng macro-F1 chỉ 0,7654.** Dữ liệu rất lệch: vài lớp lớn chiếm gần hết số mẫu. Accuracy bị các lớp này kéo lên, còn macro-F1 tính trung bình đều cho cả 12 lớp nên lộ ra các lớp yếu.
-- **Bốn lớp lớn gần hoàn hảo** (BENIGN, NTP, TFTP, Syn, F1 từ 0,99). **Năm lớp tấn công phản xạ còn yếu** (SNMP, LDAP, Portmap, NetBIOS, DNS). Phần lớn lỗi là nhầm giữa hai loại tấn công với nhau, ví dụ DNS bị đoán thành LDAP.
-- **Giả thuyết chưa kiểm chứng:** dữ liệu không có số hiệu cổng, và các kiểu tấn công phản xạ UDP có hình dạng luồng khá giống nhau. Số mẫu ít cũng chưa giải thích hết, vì DNS có 3.667 luồng mà vẫn kém nhất.
-- **Không thấy dấu hiệu overfit:** độ chính xác train luôn thấp hơn hoặc xấp xỉ validation, và validation (0,7616) gần với test (0,7654). Mô hình tốt nhất xuất hiện ở epoch 19, nghĩa là có lẽ vẫn chưa hội tụ hết.
-- **So với Random Forest, MLP không hơn rõ rệt.** Random Forest nhỉnh hơn ở accuracy (0,9742 so với 0,9724) và F1 nhị phân (0,9996 so với 0,9993). MLP chỉ nhỉnh hơn ở macro-F1 (0,7654 so với 0,7589). Trên dữ liệu dạng bảng, mô hình cây vẫn là đối thủ rất mạnh, và dự án không kết luận MLP tốt hơn.
-- **Regularization gần như không có tác dụng đo được.** Thí nghiệm bỏ từng thành phần (ablation) cho macro-F1 trên tập validation chỉ dao động từ 0,742 đến 0,746, nên với bài toán này các kỹ thuật chống overfit không tạo khác biệt rõ.
+<img src="../assets/so-lieu.svg" alt="Phát hiện tấn công: F1 0,9993. Phân loại 12 lớp: accuracy 0,9724, macro-F1 0,7654." width="100%">
 
-## Biểu đồ
+### Phát hiện tấn công: gần như chính xác
 
-### Ma trận nhầm lẫn 12 lớp
+| Trên tập kiểm tra | Tổng số | Mô hình sai | Tỉ lệ sai |
+|---|---:|---:|---:|
+| Luồng bình thường bị báo nhầm là tấn công | 14.185 | 11 | 0,078% |
+| Luồng tấn công bị bỏ sót | 45.808 | 53 | 0,116% |
+
+### Phân loại: tốt ở loại phổ biến, yếu ở loại hiếm
+
+Hai con số 0,9724 và 0,7654 cùng đo một mô hình nhưng trả lời hai câu hỏi khác nhau:
+
+- **Accuracy 0,9724:** trong tất cả các luồng, mô hình đoán đúng bao nhiêu? Các loại có nhiều dữ liệu quyết định gần hết con số này.
+- **Macro-F1 0,7654:** nếu coi mọi loại quan trọng như nhau, mô hình làm tốt đến đâu? Loại hiếm cũng có trọng số bằng loại phổ biến, nên điểm yếu hiện rõ.
+
+Dữ liệu rất mất cân bằng: loại NTP có 100.000 luồng, còn Portmap chỉ có 685. Vì vậy macro-F1 phản ánh chất lượng phân loại trung thực hơn.
+
+<img src="../assets/f1-tung-lop.svg" alt="F1 từng lớp: BENIGN 0,997; NTP 0,996; TFTP 0,996; Syn 0,993; UDP 0,943; MSSQL 0,876; UDPLag 0,831; SNMP 0,633; LDAP 0,539; Portmap 0,524; NetBIOS 0,455; DNS 0,401" width="100%">
+
+### Mô hình nhầm ở đâu
+
+<img src="../assets/nham-lan.svg" alt="Các cặp hay nhầm: DNS thành LDAP 29%, LDAP thành SNMP 22%, SNMP thành LDAP 21%, NetBIOS thành Portmap 28%, Portmap thành NetBIOS 21%, UDPLag thành UDP 18%" width="100%">
+
+Mô hình đoán sai 1.653 luồng (2,8%). Phần lớn là nhầm giữa hai loại tấn công; chỉ 77 lỗi là nhầm giữa tấn công và bình thường. Hình trên cho thấy các cặp nhầm chính. Ngoài ra, khoảng một phần năm số luồng DNS và NetBIOS bị đoán thành MSSQL.
+
+Một cách giải thích là các loại này đều thuộc nhóm tấn công phản xạ nên tạo ra lưu lượng giống nhau, trong khi dữ liệu đưa vào mô hình không có số hiệu cổng, thông tin giúp phân biệt dịch vụ. Đây là giả thuyết, đồ án chưa kiểm chứng.
+
+### So sánh với phương pháp khác
+
+| Mô hình | F1 phát hiện | Accuracy 12 lớp | Macro-F1 12 lớp |
+|---|---:|---:|---:|
+| Logistic Regression | 0,9937 | 0,9428 | 0,6517 |
+| Random Forest | **0,9996** | **0,9742** | 0,7589 |
+| Mạng nơ-ron của đồ án | 0,9993 | 0,9724 | **0,7654** |
+
+Mạng nơ-ron và Random Forest cho kết quả gần như ngang nhau. Đồ án không kết luận học sâu tốt hơn trong bài toán này: với dữ liệu dạng bảng, các mô hình cây như Random Forest vẫn là lựa chọn rất mạnh.
+
+<details>
+<summary><b>Kiểm tra quá khớp và tác dụng của regularization</b></summary>
+
+- **Không thấy dấu hiệu quá khớp.** Trong cả 20 epoch, độ chính xác trên tập huấn luyện không cao hơn tập kiểm định. Macro-F1 kiểm định (0,7616) gần bằng macro-F1 kiểm tra (0,7654).
+- **Mô hình có thể còn cải thiện nếu học lâu hơn.** Kết quả tốt nhất nằm ở epoch cuối cùng.
+- **Regularization gần như không tạo khác biệt.** Khi thêm dần từng kỹ thuật, macro-F1 kiểm định chỉ dao động từ 0,742 đến 0,746.
+
+</details>
+
+<details>
+<summary><b>Biểu đồ chi tiết</b></summary>
+
+**Ma trận nhầm lẫn.** Mỗi hàng là một loại thật, mỗi cột là loại mô hình đoán. Ô trên đường chéo càng đậm thì mô hình đoán đúng càng nhiều.
+
 ![Ma trận nhầm lẫn](outputs/figures/confusion_multiclass.png)
 
-### Đường học
+**Quá trình học.** Kết quả sau mỗi epoch trên tập huấn luyện và tập kiểm định.
+
 ![Đường học](outputs/figures/curves_multiclass.png)
 
-### Đánh giá nhị phân
+**Đánh giá bước phát hiện**
+
 ![Đánh giá nhị phân](outputs/figures/binary_eval.png)
 
-### Ablation
+**Thí nghiệm regularization**
+
 ![Ablation](outputs/figures/ablation.png)
 
-## Cấu trúc thư mục
-
-```
-.
-├── notebooks/
-│   ├── DDoS_CIC2019_PyTorch_Lightning_final.ipynb   # huấn luyện, tuning, đánh giá
-│   ├── DDoS_Inference_final.ipynb                   # nạp mô hình đã lưu, dự đoán, giao diện Gradio
-│   └── DDoS_Create_Demo_Datasets.ipynb              # tạo các file CSV demo
-├── outputs/                                         # kết quả lần chạy chính
-│   ├── results.json                                 # số liệu tổng hợp
-│   ├── model/multiclass_best.ckpt                   # mô hình 12 lớp tốt nhất
-│   ├── model/binary_best.ckpt                       # mô hình nhị phân tốt nhất
-│   ├── model/model_info.json                        # phiên bản thư viện, danh sách đặc trưng
-│   ├── preprocessing.joblib                         # thông số chuẩn hóa, danh sách lớp, đặc trưng
-│   └── figures/*.png                                # biểu đồ (confusion matrix, đường học, ...)
-├── demo/
-│   ├── demo_input_{1..4}.csv                        # dữ liệu mẫu, chưa có nhãn
-│   └── demo_labels_{1..4}.csv                       # nhãn thật để đối chiếu
-└── README.md
-```
-
-## Chạy lại
-
-### 1. Chỉ dự đoán bằng mô hình đã lưu (nhanh, không cần huấn luyện)
-
-1. Mở `notebooks/DDoS_Inference_final.ipynb` trên Google Colab.
-2. Đặt biến môi trường `DDOS_ROOT` trỏ vào thư mục `do-an-ddos/` (chạy notebook ngay trong `notebooks/` trên máy thì không cần). Trên Colab, clone repo rồi chạy `import os; os.environ["DDOS_ROOT"] = "/content/<tên-repo>/do-an-ddos"` trước ô cấu hình.
-3. Chạy các ô theo thứ tự. Notebook nạp `multiclass_best.ckpt`, `binary_best.ckpt` và `preprocessing.joblib`, rồi dự đoán.
-4. Ô "khớp" so số liệu tính lại với `results.json`. Nếu khớp (accuracy 0,9724 và macro-F1 0,7654) là mô hình được nạp đúng.
-5. Ô Gradio mở giao diện web. Kéo một file `demo_input_*.csv` vào rồi bấm **Submit** để xem dự đoán từng luồng.
-
-> File demo cân bằng 12 lớp × 40 luồng, nên accuracy trên bốn file demo (0,77 đến 0,83) **không so sánh trực tiếp** được với 0,9724 trên tập test. Macro-F1 trên các file này là 0,76 đến 0,82.
-> Xác suất mô hình in ra thường chạm trần khoảng 0,95 do label smoothing, nên chỉ nên so sánh tương đối giữa các lớp, không đọc như xác suất đã hiệu chỉnh.
-
-### 2. Huấn luyện lại từ đầu
-
-1. Tải bộ **CIC-DDoS2019** từ trang của Canadian Institute for Cybersecurity (University of New Brunswick) và đặt vào thư mục dữ liệu của bạn.
-2. Mở `notebooks/DDoS_CIC2019_PyTorch_Lightning_final.ipynb` trên Colab (nên bật GPU) và đặt `DDOS_ROOT` (hoặc sửa `DATA_DIR`, `OUT_DIR`) theo nơi bạn để dữ liệu.
-3. Chạy tuần tự. Mô hình tốt nhất được lưu bằng `ModelCheckpoint`.
-4. Biến `ALLOW_OVERWRITE_MODEL` mặc định là `False` để tránh ghi đè mô hình đã lưu. Chỉ bật khi thật sự muốn huấn luyện lại.
-
-Dữ liệu gốc **không** nằm trong repo vì dung lượng lớn. Số liệu ở đây được tính trên một bản CSV đã rút gọn (400.004 luồng, bỏ 51 luồng `WebDDoS` vì quá ít mẫu), nên tải dữ liệu từ nguồn khác có thể cho số hơi khác.
-
-> Notebook tạo file demo cần `outputs/cache_sampled.parquet`, được sinh ra khi chạy notebook huấn luyện.
+</details>
 
 ## Hạn chế
 
-- Chia dữ liệu **ngẫu nhiên** và chạy với **một hạt giống**, nên số liệu có thể hơi lạc quan so với đánh giá theo từng ngày thu thập.
-- Năm lớp phản xạ UDP vẫn yếu. Dữ liệu không có số hiệu cổng nên mô hình khó phân biệt.
-- Chưa làm: bản đồ tương quan đặc trưng, so sánh Adam với SGD, thử mạng 1D-CNN.
+- **Kết quả có thể lạc quan hơn thực tế.** Dữ liệu được chia ngẫu nhiên nên tập kiểm tra khá giống tập huấn luyện. Lưu lượng trong một hệ thống khác, hoặc ở thời điểm khác, có thể cho kết quả thấp hơn.
+- **Mới chạy với một hạt giống ngẫu nhiên**, nên chưa biết kết quả dao động bao nhiêu giữa các lần huấn luyện.
+- **Năm loại tấn công còn yếu:** DNS, NetBIOS, Portmap, LDAP và SNMP.
+- **Chưa thử trên lưu lượng thời gian thực.** Hệ thống hiện đọc dữ liệu từ file CSV.
 
-## Hướng cải thiện
+**Hướng phát triển:** bổ sung dữ liệu cho các loại hiếm, thử hàm mất mát focal loss, đặt ngưỡng riêng cho từng loại, và đánh giá theo ngày thu thập dữ liệu.
 
-- Thêm mẫu hoặc lấy mẫu lại cho các lớp yếu, thử focal loss.
-- Đặt ngưỡng quyết định riêng cho từng lớp.
-- Thống kê các mẫu có nhãn mâu thuẫn trong dữ liệu.
-- Đánh giá theo ngày thu thập để kiểm tra khả năng tổng quát hóa.
+## Chạy lại
+
+### Dùng thử mô hình đã huấn luyện
+
+1. Mở `notebooks/DDoS_Inference_final.ipynb` trên Google Colab.
+2. Thêm một ô ở đầu notebook và chạy:
+
+   ```python
+   !git clone https://github.com/teddieV/deep-learning-ddos.git
+   import os
+   os.environ["DDOS_ROOT"] = "/content/deep-learning-ddos/do-an-ddos"
+   ```
+
+3. Chạy các ô từ trên xuống. Với file mẫu mặc định `demo_input_4.csv`, phần đối chiếu nhãn phải cho accuracy khoảng 0,79.
+4. Ở ô cuối, giao diện web mở ra. Tải lên một file `demo_input_*.csv` trong thư mục `demo/` rồi bấm **Submit**.
+
+Mỗi file demo có 480 luồng, chia đều cho 12 lớp. Vì vậy accuracy trên file demo (0,77 đến 0,83) thấp hơn trên tập kiểm tra: các loại khó chiếm tỉ lệ lớn hơn nhiều.
+
+### Huấn luyện lại từ đầu
+
+1. Tải bộ dữ liệu CIC-DDoS2019 từ Canadian Institute for Cybersecurity. Dữ liệu không nằm trong repo vì dung lượng lớn.
+2. Mở `notebooks/DDoS_CIC2019_PyTorch_Lightning_final.ipynb`, bật GPU và đặt `DDOS_ROOT` theo nơi lưu dữ liệu.
+3. Chạy các ô từ trên xuống. Để ghi đè mô hình đã lưu, đổi `ALLOW_OVERWRITE_MODEL` thành `True`.
+
+Đồ án dùng một bản dữ liệu đã rút gọn (400.004 luồng, bỏ 51 luồng WebDDoS vì quá ít mẫu), nên kết quả từ dữ liệu tải ở nguồn khác có thể hơi khác.
+
+<details>
+<summary><b>Cấu trúc thư mục</b></summary>
+
+```
+do-an-ddos/
+├── notebooks/
+│   ├── DDoS_CIC2019_PyTorch_Lightning_final.ipynb   huấn luyện và đánh giá
+│   ├── DDoS_Inference_final.ipynb                   dự đoán bằng mô hình đã lưu, giao diện web
+│   └── DDoS_Create_Demo_Datasets.ipynb              tạo file demo
+├── outputs/
+│   ├── results.json                                 toàn bộ số liệu
+│   ├── preprocessing.joblib                         thông số chuẩn hóa
+│   ├── model/                                       hai mô hình đã huấn luyện
+│   └── figures/                                     biểu đồ
+└── demo/                                            dữ liệu mẫu và nhãn để đối chiếu
+```
+
+Notebook tạo file demo cần `outputs/cache_sampled.parquet`, file này sinh ra khi chạy notebook huấn luyện.
+
+</details>
+
+## Thuật ngữ
+
+| Thuật ngữ | Giải thích |
+|---|---|
+| Luồng mạng (flow) | Một cuộc trao đổi dữ liệu giữa hai máy, được tóm tắt bằng các con số thống kê |
+| Lớp | Một nhóm mà mô hình phải phân biệt. Ở đây có 12 lớp: bình thường và 11 loại tấn công |
+| Tham số | Những con số bên trong mô hình, được điều chỉnh trong quá trình học |
+| Epoch | Một lượt mô hình học qua toàn bộ dữ liệu huấn luyện |
+| Precision | Trong những lần mô hình báo là loại X, bao nhiêu lần đúng |
+| Recall | Trong tất cả luồng thật sự thuộc loại X, mô hình tìm ra được bao nhiêu |
+| F1 | Điểm kết hợp precision và recall, từ 0 đến 1, càng cao càng tốt |
+| Macro-F1 | Trung bình F1 của các lớp, mỗi lớp có trọng số như nhau |
+| Quá khớp (overfitting) | Mô hình ghi nhớ dữ liệu đã học nhưng làm kém trên dữ liệu mới |
+| Regularization | Các kỹ thuật giúp hạn chế quá khớp |
 
 ## Tài liệu tham khảo
 
-- Sharafaldin, Lashkari, Hakak, Ghorbani. *Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy*. IEEE ICCST, 2019. Bộ dữ liệu CIC-DDoS2019.
-- [PyTorch Lightning](https://lightning.ai/docs/pytorch/stable/)
-- [TorchMetrics](https://lightning.ai/docs/torchmetrics/stable/)
+- I. Sharafaldin, A. H. Lashkari, S. Hakak, A. A. Ghorbani. *Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy*. IEEE ICCST, 2019.
+- [Tài liệu PyTorch Lightning](https://lightning.ai/docs/pytorch/stable/)
+- [Tài liệu TorchMetrics](https://lightning.ai/docs/torchmetrics/stable/)

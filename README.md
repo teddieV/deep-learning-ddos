@@ -1,28 +1,40 @@
 # Học sâu ứng dụng
 
-<img src="assets/hero.svg" alt="Sổ tay 11 loài DDoS: phát hiện và phân loại tấn công DDoS bằng học sâu" width="100%">
+<img src="assets/bia.svg" alt="Học sâu ứng dụng: sáu bài lab và một đồ án phát hiện tấn công DDoS" width="100%">
 
-Các bài lab và đồ án môn Học sâu ứng dụng, viết bằng PyTorch và PyTorch Lightning.
+**Học sâu** (deep learning) là cách dạy máy tính nhận ra quy luật từ dữ liệu bằng mạng nơ-ron nhiều tầng, thay vì viết sẵn từng quy tắc. Repo này ghi lại quá trình học môn Học sâu ứng dụng, từ một nơ-ron đơn lẻ đến một hệ thống phát hiện tấn công mạng hoàn chỉnh.
+
+| Nội dung | Mô tả | Đọc tiếp |
+|---|---|---|
+| **Đồ án** | Phát hiện tấn công DDoS trong lưu lượng mạng và xác định loại tấn công | [Xem đồ án](do-an-ddos/README.md) |
+| **Lab** | Sáu bài thực hành, mỗi bài giải quyết một câu hỏi cơ bản của học sâu | [Xem các lab](lab/README.md) |
 
 ## Đồ án: phát hiện và phân loại tấn công DDoS
 
-Mạng MLP 17.868 tham số trên CIC-DDoS2019. 
+Tấn công DDoS làm một trang web hoặc máy chủ ngừng phục vụ bằng cách gửi tới nó lượng truy cập giả khổng lồ. Đồ án huấn luyện một mạng nơ-ron nhỏ để trả lời hai câu hỏi: lưu lượng này có phải tấn công không, và nếu có thì thuộc loại nào trong 11 loại.
 
-<img src="assets/so-lieu.svg" alt="F1 nhị phân 0,9993. Accuracy 12 lớp 0,9724. Macro-F1 12 lớp 0,7654." width="100%">
+<img src="assets/so-lieu.svg" alt="Phát hiện tấn công: F1 0,9993. Phân loại 12 lớp: accuracy 0,9724, macro-F1 0,7654." width="100%">
 
-Điểm yếu: năm lớp tấn công phản xạ (DNS, NetBIOS, Portmap, LDAP, SNMP) còn kém, và MLP không hơn Random Forest rõ rệt.
+- **Phát hiện tấn công rất tốt.** Trên 59.993 luồng mạng dùng để kiểm tra, mô hình bỏ sót 53 luồng tấn công và báo nhầm 11 luồng bình thường.
+- **Phân loại tấn công chưa đồng đều.** Mô hình nhận ra tốt các loại có nhiều dữ liệu, nhưng còn nhầm lẫn giữa năm loại hiếm hơn.
 
-→ [Chi tiết đồ án](do-an-ddos/README.md)
+Cách làm, ý nghĩa của từng con số và các hạn chế được trình bày trong [trang đồ án](do-an-ddos/README.md).
 
-## Lab
+## Các bài lab
 
-| Lab | Chủ đề | Notebook |
+<img src="assets/lab.svg" alt="Sáu bài lab: Perceptron, Tensor, Huấn luyện, MLP, Lightning, CNN" width="100%">
+
+| Lab | Chủ đề | Câu hỏi chính |
 |:---:|---|---|
-| 1 | Perceptron | [lab01](lab/lab01-perceptron/lab01_perceptron.ipynb) |
-| 2 | Tensor với PyTorch | [lab02](lab/lab02-tensor/lab02_pytorch_tensor.ipynb) |
-| 3 | Huấn luyện mô hình trong PyTorch | [lab03](lab/lab03-huan-luyen/lab03_model_training.ipynb) |
-| 4 | Mạng nơ-ron đa tầng | [lab04](lab/lab04-mlp/lab04_multilayer_network.ipynb) |
-| 5 | Tổ chức mã nguồn với PyTorch Lightning | [lab05](lab/lab05-pytorch-lightning/lab05_pytorch_lightning.ipynb) |
-| 7 | Học sâu cho thị giác máy tính | [lab07](lab/lab07-thi-giac-may-tinh/lab07_computer_vision.ipynb) |
+| [1](lab/lab01-perceptron/lab01_perceptron.ipynb) | Perceptron | Một nơ-ron học được gì, và không học được gì? |
+| [2](lab/lab02-tensor/lab02_pytorch_tensor.ipynb) | Tensor với PyTorch | Dữ liệu được biểu diễn và tính toán như thế nào? |
+| [3](lab/lab03-huan-luyen/lab03_model_training.ipynb) | Huấn luyện mô hình | Vì sao cần chuẩn hóa dữ liệu và chọn tốc độ học? |
+| [4](lab/lab04-mlp/lab04_multilayer_network.ipynb) | Mạng nơ-ron đa tầng | Thêm tầng ẩn thì mô hình làm được thêm điều gì? |
+| [5](lab/lab05-pytorch-lightning/lab05_pytorch_lightning.ipynb) | PyTorch Lightning | Tổ chức mã nguồn huấn luyện sao cho gọn và tái lập được? |
+| [7](lab/lab07-thi-giac-may-tinh/lab07_computer_vision.ipynb) | Thị giác máy tính | Vì sao mạng tích chập hợp với ảnh? |
 
-Các lab là bài làm dựa trên tài liệu hướng dẫn của môn học. Tài liệu hướng dẫn và các file dữ liệu đi kèm không nằm trong repo, nên một số notebook cần bạn tự đặt file dữ liệu cạnh notebook trước khi chạy.
+## Công cụ
+
+Python, PyTorch, PyTorch Lightning, TorchMetrics, scikit-learn và Google Colab.
+
+Tài liệu hướng dẫn của môn học và dữ liệu gốc không nằm trong repo.
